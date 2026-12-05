@@ -2048,7 +2048,7 @@
                 // they're on a list they aren't on.
                 if (!delivered) {
                     gtag('event', 'signup_delivery_failed', { method: 'email' });
-                    errorDiv.textContent = 'Something went wrong. Please try again.';
+                    errorDiv.textContent = "We couldn't save your address just now. Please try again in a moment.";
                     errorDiv.style.display = 'block';
                     submitButton.disabled = false;
                     buttonText.style.display = 'inline';
@@ -2066,7 +2066,7 @@
 
                 showConfirmation();
             } catch (err) {
-                errorDiv.textContent = 'Something went wrong. Please try again.';
+                errorDiv.textContent = "We couldn't save your address just now. Please try again in a moment.";
                 errorDiv.style.display = 'block';
                 submitButton.disabled = false;
                 buttonText.style.display = 'inline';
