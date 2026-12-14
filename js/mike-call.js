@@ -266,6 +266,15 @@
     return sdkPromise;
   }
 
+  // The call isn't kept: the page asks its server to delete the conversation at ElevenLabs. The server waits
+  // for the line to close, so this is sent first: on a closing tab, nothing after an await runs.
+  function forget(session) {
+    let id = '';
+    try { id = session.getId ? session.getId() : ''; } catch (e) {}
+    if (!id) return;
+    try { fetch('/api/mike-end', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }), keepalive: true }).catch(() => {}); } catch (e) {}
+  }
+
   async function cleanup() {
     generation++;
     ring.stop();
@@ -276,15 +285,9 @@
     clearInterval(clockTimer); clockTimer = null;
     simTimers.forEach(clearTimeout); simTimers = [];
     const old = conversation; conversation = null;
-    let id = '';
-    if (old) {
-      try { id = old.getId ? old.getId() : ''; } catch (e) {}
-      try { await old.endSession(); } catch (e) {}
-    }
-    // The call isn't kept: once the line has closed, the page asks its server to delete the conversation at ElevenLabs.
-    if (id) {
-      try { fetch('/api/mike-end', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }), keepalive: true }).catch(() => {}); } catch (e) {}
-    }
+    if (!old) return;
+    forget(old);
+    try { await old.endSession(); } catch (e) {}
   }
 
   function finish(state, message) {
@@ -364,7 +367,7 @@
         },
         onError: () => { if (token === generation && root.dataset.state !== 'connected') finish('busy', BUSY); },
       });
-      if (token !== generation) { try { await session.endSession(); } catch (e) {} return; }
+      if (token !== generation) { forget(session); try { await session.endSession(); } catch (e) {} return; }
       conversation = session;
       watchMic(token);
     } catch (error) {

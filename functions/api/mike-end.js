@@ -9,7 +9,14 @@ const json = (body, status) => new Response(JSON.stringify(body), {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const API = 'https://api.elevenlabs.io/v1/convai/conversations/';
 
-export async function onRequestPost({ request, env }) {
+// The work goes on if the visitor's tab has closed and the connection with it.
+export async function onRequestPost(context) {
+  const work = forget(context.request, context.env);
+  context.waitUntil(work.catch(() => {}));
+  return work;
+}
+
+async function forget(request, env) {
   const site = request.headers.get('Sec-Fetch-Site');
   if (site !== 'same-origin') return json({ error: 'forbidden' }, 403);
   if (!env.ELEVENLABS_API_KEY || !env.MIKE_AGENT_ID) return json({ error: 'unavailable' }, 503);
