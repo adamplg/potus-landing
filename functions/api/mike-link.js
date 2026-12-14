@@ -28,6 +28,11 @@ export async function onRequestGet({ request, env }) {
   } catch (e) {
     return json({ error: 'unavailable' }, 502);
   }
+  // A key that ElevenLabs refuses is the same to a visitor as no key: Mike isn't
+  // available, so the page says so (503) instead of asking them to try again (502).
+  if (res.status === 401 || res.status === 403) {
+    return json({ error: 'unavailable' }, 503);
+  }
   if (!res.ok) {
     return json({ error: res.status === 429 ? 'busy' : 'unavailable' }, res.status === 429 ? 429 : 502);
   }
